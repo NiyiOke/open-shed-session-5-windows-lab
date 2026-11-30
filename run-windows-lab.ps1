@@ -192,3 +192,6 @@ try {
 } finally {
     Remove-Item -LiteralPath $scratchPath -Recurse -Force
 }
+
+# The validated worksheet failure must not become the outer PowerShell step's exit code.
+exit 0
