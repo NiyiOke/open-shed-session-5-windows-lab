@@ -1,0 +1,52 @@
+name: Session 5 Windows lab
+run-name: >-
+  ${{ github.event_name == 'issues' && format('Session 5 Windows checks (request #{0})', github.event.issue.number) || 'Session 5 Windows lab (trainer verification)' }}
+
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-checks:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner) ||
+      (github.event_name == 'issues' &&
+       github.actor == github.triggering_actor &&
+       github.event.issue.title == 'Run Session 5 Windows checks' &&
+       (github.event.issue.body == '' || github.event.issue.body == null) &&
+       contains(fromJSON(vars.SESSION5_WINDOWS_ACCOUNT_IDS || '[]'), github.actor_id))
+    concurrency:
+      group: session5-windows-${{ github.actor }}
+      cancel-in-progress: false
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - name: Check out this lab
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Set up the assigned Node version
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22.14.0'
+      - name: Record who started this run
+        shell: pwsh
+        env:
+          REQUEST_KIND: ${{ github.event_name }}
+          REQUEST_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          @(
+            '### Session 5 Windows check'
+            ''
+            "Started by: $env:GITHUB_TRIGGERING_ACTOR"
+            "Request: $env:REQUEST_KIND $env:REQUEST_NUMBER"
+            "Run attempt: $env:GITHUB_RUN_ATTEMPT"
+            'Input: the original synthetic learner lab with the course Windows reader update'
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+      - name: Run the approved Windows lab
+        shell: pwsh
+        run: ./run-windows-lab.ps1 -IncludePracticeBaseline
